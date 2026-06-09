@@ -611,6 +611,87 @@ Use the UI to inspect function runs, step outputs, retries, and errors for the `
 
 Docker lets you run the full stack (API + Inngest dev server) with one command instead of two terminals.
 
+### Basic Commands (Cheat Sheet)
+
+Run all commands from the `python-autoresearch/` directory.
+
+**Recommended — full stack (API + Inngest):**
+
+```bash
+# Build images and start both services (foreground)
+docker compose up --build
+
+# Start in background
+docker compose up --build -d
+
+# Stop and remove containers
+docker compose down
+
+# View logs
+docker compose logs -f
+docker compose logs -f api
+docker compose logs -f inngest
+
+# Check status
+docker compose ps
+```
+
+**Build and run API image only:**
+
+```bash
+# Build the image
+docker build -t python-autoresearch .
+
+# Run the API container
+docker run --rm -p 8000:8000 \
+  --env-file .env \
+  -e INNGEST_DEV=1 \
+  -e INNGEST_BASE_URL=http://host.docker.internal:8288 \
+  -v "$(pwd)/reports:/app/reports" \
+  -v "$(pwd)/memory:/app/memory" \
+  python-autoresearch
+
+# Stop a running container (if not using --rm)
+docker stop <container_id>
+```
+
+**Useful one-offs:**
+
+```bash
+# List running containers
+docker ps
+
+# List all images
+docker images
+
+# Remove the built image
+docker rmi python-autoresearch
+
+# Rebuild without cache (after Dockerfile changes)
+docker compose build --no-cache
+docker build --no-cache -t python-autoresearch .
+```
+
+**Quick health checks:**
+
+```bash
+curl http://localhost:8000/
+curl -X POST http://localhost:8000/research \
+  -H "Content-Type: application/json" \
+  -d '{"topic":"AI agents","objective":"Brief overview","max_rounds":1}'
+```
+
+| Command | What it does |
+|---------|--------------|
+| `docker compose up --build` | Build + start API and Inngest together |
+| `docker compose up -d` | Start in background |
+| `docker compose down` | Stop everything |
+| `docker compose logs -f` | Stream logs from all services |
+| `docker build -t python-autoresearch .` | Build only the API image |
+| `docker run ... python-autoresearch` | Run API container alone |
+| `docker ps` | Show running containers |
+| `docker images` | Show built images |
+
 ### Key Concepts
 
 #### Docker image vs Docker container
