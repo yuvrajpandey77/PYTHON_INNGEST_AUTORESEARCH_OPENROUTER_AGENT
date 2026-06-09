@@ -522,6 +522,7 @@ INNGEST_DEV=1
 | `OPENROUTER_HTTP_REFERER` | No | Referer header for OpenRouter rankings |
 | `OPENROUTER_APP_TITLE` | No | App title header for OpenRouter rankings |
 | `INNGEST_DEV` | Yes (local) | Enables Inngest dev mode |
+| `INNGEST_BASE_URL` | Docker only | URL of the Inngest dev server (e.g. `http://inngest:8288` in Compose) |
 | `MAX_ROUNDS` | No | Default max rounds if not sent in the request |
 
 The app will fail at startup if `OPENROUTER_API_KEY` is missing or empty.
@@ -605,6 +606,95 @@ http://127.0.0.1:8288
 ```
 
 Use the UI to inspect function runs, step outputs, retries, and errors for the `research-loop` function. See [Using the Inngest Dev Portal](#using-the-inngest-dev-portal) for a full visual walkthrough.
+
+## Docker
+
+Docker lets you run the full stack (API + Inngest dev server) with one command instead of two terminals.
+
+### Key Concepts
+
+#### Docker image vs Docker container
+
+Think of it like a **recipe** vs a **meal**.
+
+| | **Image** | **Container** |
+|---|---|---|
+| What it is | A frozen snapshot / blueprint | A running (or stopped) instance of that blueprint |
+| Analogy | Recipe or app installer | The actual running app |
+| In this project | `python-autoresearch` image built from `Dockerfile` | The live API process when you `docker run` or `docker compose up` |
+
+- **Build once** → you get an **image** (`docker build -t python-autoresearch .`)
+- **Run it** → you get a **container** (`docker run python-autoresearch`)
+
+You can run many containers from the same image, just like many people can cook the same recipe.
+
+#### Dockerfile vs docker-compose.yml
+
+| | **Dockerfile** | **docker-compose.yml** |
+|---|---|---|
+| Purpose | Defines **how to build one image** | Defines **how to run one or more containers together** |
+| Analogy | Recipe for one dish | Full dinner plan (main + sides + drinks) |
+| In this project | Installs Python, deps, copies code, starts Uvicorn | Runs **api** + **inngest**, wires ports, env vars, volumes |
+
+**Dockerfile** answers: "What goes inside the API image?"
+
+```dockerfile
+FROM python:3.12-slim
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+**docker-compose.yml** answers: "How do I run the whole stack?"
+
+- Start the API container on port 8000
+- Start the Inngest dev server on port 8288
+- Connect them (`INNGEST_BASE_URL=http://inngest:8288`)
+- Mount `reports/` and `memory/` so files persist on your machine
+
+**One-line summary:**
+
+- **Dockerfile** → builds an **image**
+- **Image** → becomes a **container** when you run it
+- **docker-compose.yml** → runs **multiple containers** as one setup with one command (`docker compose up`)
+
+### Running with Docker Compose
+
+Ensure `.env` exists with your OpenRouter key:
+
+```bash
+cd python-autoresearch
+cp .env.example .env   # if needed, then edit
+docker compose up --build
+```
+
+| Service | URL |
+|---------|-----|
+| API health | http://localhost:8000/ |
+| Inngest dev UI | http://localhost:8288 |
+
+Stop the stack:
+
+```bash
+docker compose down
+```
+
+### Running the API image alone
+
+If you only need the API container (you must run the Inngest dev server separately):
+
+```bash
+docker build -t python-autoresearch .
+docker run --rm -p 8000:8000 \
+  -e OPENROUTER_API_KEY=your_key \
+  -e INNGEST_DEV=1 \
+  -e INNGEST_BASE_URL=http://host.docker.internal:8288 \
+  -v "$(pwd)/reports:/app/reports" \
+  -v "$(pwd)/memory:/app/memory" \
+  python-autoresearch
+```
+
+Without `INNGEST_BASE_URL`, the API tries to reach Inngest at `127.0.0.1:8288` inside the container and registration fails. Use `host.docker.internal` when the Inngest dev server runs on your host machine.
 
 ## Triggering a Research Run
 

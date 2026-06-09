@@ -1,0 +1,29 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      INNGEST_DEV: "1"
+      INNGEST_BASE_URL: http://inngest:8288
+    volumes:
+      - ./reports:/app/reports
+      - ./memory:/app/memory
+    depends_on:
+      inngest:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  inngest:
+    image: inngest/inngest:latest
+    command: inngest dev -u http://api:8000/api/inngest --no-discovery
+    ports:
+      - "8288:8288"
+      - "8289:8289"
