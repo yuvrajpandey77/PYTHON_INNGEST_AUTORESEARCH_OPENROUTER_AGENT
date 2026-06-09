@@ -9,7 +9,7 @@ class ResearchAgent:
                 "role":"system",
                 "content": (
                     "You are an autonomous research agent. "
-                    "write crisp markdown with headings, buillets, and practical insight."
+                    "write crisp markdown with headings, bullets, and practical insight."
                     "Do not hallucinate sources. "
                     "If something is uncertain, say so."
 

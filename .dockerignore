@@ -1,0 +1,29 @@
+# Git and local env
+.git
+.gitignore
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Generated output (mounted at runtime)
+reports/*
+!reports/.gitkeep
+memory/experiments.json
+
+# Dev tooling
+node_modules/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.vscode/
+.idea/
+
+# Docs and misc
+README.md
+LICENSE

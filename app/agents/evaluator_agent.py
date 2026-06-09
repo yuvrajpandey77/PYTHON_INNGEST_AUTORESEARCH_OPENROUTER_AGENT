@@ -6,12 +6,13 @@ from app.services.openrouter import client
 
 
 class EvaluatorAgent:
+
     async def evaluate(self, topic: str, report: str) -> dict[str, Any]:
         messages = [
             {
                 "role": "system",
                 "content": (
-                    "You are a strict reserch evaluator. "
+                    "You are a strict research evaluator. "
                     "Score the report from 1 to 10 based on clarity, depth, structure, and usefulness. "
                     "Return only valid JSON."
                 ),
